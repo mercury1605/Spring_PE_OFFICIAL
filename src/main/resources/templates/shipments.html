@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Shipment Management Page</title>
+    <style>
+
+        .header {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+
+        }
+
+        .form {
+            width: 40%;
+            display: grid;
+            grid-template-columns: 20% 80%;
+        }
+
+        .data {
+            width: 70%;
+        }
+
+        span {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <a th:href="@{/logout}">Logout</a>
+        <div class="header-right">
+            <span class="muted">User:</span>
+            <strong th:text="${session.loggedInUser.username}">username</strong>
+            <span class="muted">| Role:</span>
+            <strong th:text="${session.loggedInUser.role}">ROLE_USER</strong>
+        </div>
+    </div>
+
+    <h2 th:text="${errMsg}" style="color: red"></h2>
+
+
+    <!-- Form Create/Edit -->
+    <div class="card" th:if="${session.loggedInUser.role == 2}">
+        <h2 th:text="${editMode} ? 'Edit Shipment' : 'Create Shipment'">Create Shipment</h2>
+        <form th:action="@{/shipments/action}" th:object="${shipmentForm}" method="post" class="form">
+            <input type="hidden" th:field="*{id}"/>
+            <input type="hidden" th:field="*{createdBy}"/>
+            <input type="hidden" th:field="*{status}"/>
+
+            <label for="goodName">Goods name</label>
+            <div>
+                <input id="goodName" type="text" th:field="*{goodName}" required/>
+                <span th:if="${#fields.hasErrors('goodName')}" th:errors="*{goodName}"></span>
+            </div>
+
+            <label for="weight">Weight</label>
+            <div>
+                <input id="weight" type="number" th:field="*{weight}" required/>
+                <span th:if="${#fields.hasErrors('weight')}" th:errors="*{weight}"></span>
+            </div>
+
+            <label for="customer">Customer</label>
+            <div>
+                <select id="customer" th:field="*{customer.id}" required>
+                    <option value="" hidden>-- Select Customer --</option>
+                    <option th:each="cus : ${customerList}"
+                            th:value="${cus.id}"
+                            th:text="${cus.customerName}"></option>
+                </select>
+                <span th:if="${#fields.hasErrors('customer')}" th:errors="*{customer}"></span>
+            </div>
+
+
+            <label for="note">Note</label>
+            <div>
+                <input id="note" type="text" th:field="*{note}"/>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary" th:text="${editMode} ? 'Update' : 'Create'"></button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bảng -->
+    <div class="card">
+        <h2>Shipment List</h2>
+        <table border="1" class="data">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Goods name</th>
+                <th>Weight</th>
+                <th>Status</th>
+                <th>Customer</th>
+                <th>Created By</th>
+                <th>Approved</th>
+                <th>Note</th>
+                <th th:if="${session.loggedInUser.role == 2}">Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${shipmentList == null or #lists.isEmpty(shipmentList)}">
+                <td colspan="9" style="text-align: center">No data</td>
+            </tr>
+            <tr th:each="r : ${shipmentList}">
+                <td th:text="${r.id}"></td>
+                <td th:text="${r.goodName}"></td>
+                <td th:text="${r.weight}"></td>
+                <td th:text="${r.status}"></td>
+                <td th:text="${r.customer.customerName}"></td>
+                <td th:text="${r.createdBy}"></td>
+                <div th:switch="${session.loggedInUser.role}">
+                    <div th:case="1">
+                        <td th:if="${r.approved}">
+                            <input type="checkbox" checked="checked" disabled="disabled"/>
+                        </td>
+                        <td th:unless="${r.approved}">
+                            <a th:href="@{/shipments/approve/{id}(id=${r.id})}">Approve</a>
+                        </td>
+                    </div>
+                    <div th:case="2">
+                        <td>
+                            <input type="checkbox" th:checked="${r.approved}" disabled="disabled"/>
+                        </td>
+                    </div>
+                </div>
+                <td th:text="${r.note}"></td>
+                <td style="display: flex;justify-content: space-around;" th:if="${session.loggedInUser.role == 2}">
+                    <a th:href="@{/shipments/edit/{id}(id=${r.id})}">Edit</a>
+                    <a th:href="@{/shipments/delete/{id}(id=${r.id})}" onclick="return confirm('Are you sure?')">Delete
+                    </a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+</body>
+</html>
